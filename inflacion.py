@@ -99,9 +99,13 @@ def _finalizar_grafico_mpl(fig, ax, titulo, ylabel_txt, is_percentage, use_log_s
     if is_percentage:
         ax.yaxis.set_major_formatter(mticker.PercentFormatter())
     else:
-        ax.yaxis.set_major_formatter(mticker.FuncFormatter(lambda x, _: f'{x:,.2f}'))
         if use_log_scale:
+            # set_yscale reemplaza los formatters, así que va ANTES de asignar el formatter
             ax.set_yscale('log')
+            ax.yaxis.set_minor_formatter(mticker.NullFormatter())
+        ax.yaxis.set_major_formatter(
+            mticker.FuncFormatter(lambda x, _: f'{x:,.0f}' if abs(x) >= 100 else f'{x:,.2f}')
+        )
     ax.text(
         0.5, 0.5, "MTaurus - X: mtaurus_ok", transform=ax.transAxes,
         fontsize=24, color='white', alpha=0.12, ha='center', va='center'
