@@ -1,4 +1,5 @@
 import streamlit as st
+import mtaurus_style as ms  # tema Taurus compartido (paleta + tipografía); mismo que el repo Sarasa
 import pandas as pd
 import yfinance as yf
 from merval_msci import empalmar_merval, a_escala_msci
@@ -28,24 +29,24 @@ logger = logging.getLogger(__name__)
 
 # Define consistent plot styling for dark mode
 plot_style = {
-    'plot_bgcolor': 'rgb(30, 30, 30)',
-    'paper_bgcolor': 'rgb(30, 30, 30)',
-    'font': dict(color='white', family='Arial', size=14),
+    'plot_bgcolor': ms.BG_COLOR,
+    'paper_bgcolor': ms.PAPER_COLOR,
+    'font': dict(color=ms.TEXT_COLOR, family=ms.PLOTLY_FONT_FAMILY, size=14),
     'xaxis': dict(
-        gridcolor='rgba(255, 255, 255, 0.2)',
-        zerolinecolor='rgba(255, 255, 255, 0.2)',
+        gridcolor=ms.PLOTLY_GRID,
+        zerolinecolor=ms.PLOTLY_GRID,
         tickformat="%b %Y",
         tickangle=45,
         nticks=10
     ),
     'yaxis': dict(
-        gridcolor='rgba(255, 255, 255, 0.2)',
-        zerolinecolor='rgba(255, 255, 255, 0.2)',
+        gridcolor=ms.PLOTLY_GRID,
+        zerolinecolor=ms.PLOTLY_GRID,
         tickformat=".2f",
     ),
     'yaxis2': dict(
-        gridcolor='rgba(255, 255, 255, 0.2)',
-        zerolinecolor='rgba(255, 255, 255, 0.2)',
+        gridcolor=ms.PLOTLY_GRID,
+        zerolinecolor=ms.PLOTLY_GRID,
         tickformat=".2%"
     ),
     'legend': dict(
@@ -54,9 +55,9 @@ plot_style = {
         y=1.05,
         xanchor="right",
         x=1,
-        font=dict(size=12, color='white'),
-        bgcolor='rgba(30, 30, 30, 0.8)',
-        bordercolor='rgba(255, 255, 255, 0.2)',
+        font=dict(size=12, color=ms.TEXT_COLOR),
+        bgcolor=ms.PLOTLY_LEGEND_BG,
+        bordercolor=ms.PLOTLY_LEGEND_BORDER,
         borderwidth=1
     ),
     'template': 'plotly_dark',
@@ -70,20 +71,22 @@ colors = ['#1f77b4', '#ff7f0e', '#2ca02c', '#d62728', '#9467bd', '#8c564b']
 # Estilo oscuro para los gráficos Matplotlib/Seaborn (más prácticos para manejar desde el celular)
 sns.set_theme(style="darkgrid")
 plt.rcParams.update({
-    'figure.facecolor': '#1e1e1e',
-    'axes.facecolor': '#1e1e1e',
-    'axes.edgecolor': 'white',
-    'axes.labelcolor': 'white',
-    'text.color': 'white',
-    'xtick.color': 'white',
-    'ytick.color': 'white',
-    'grid.color': 'white',
-    'grid.alpha': 0.2,
-    'legend.facecolor': '#1e1e1e',
-    'legend.edgecolor': 'white',
-    'legend.labelcolor': 'white',
+    'figure.facecolor': ms.PAPER_COLOR,
+    'axes.facecolor': ms.BG_COLOR,
+    'axes.edgecolor': ms.TEXT_COLOR,
+    'axes.labelcolor': ms.TEXT_COLOR,
+    'text.color': ms.TEXT_COLOR,
+    'xtick.color': ms.TICK_COLOR,
+    'ytick.color': ms.TICK_COLOR,
+    'grid.color': ms.GRID_COLOR,
+    'grid.alpha': 1.0,
+    'legend.facecolor': ms.BG_COLOR,
+    'legend.edgecolor': ms.GRID_COLOR,
+    'legend.labelcolor': ms.TEXT_COLOR,
     'font.size': 10,
 })
+ms.reapply_matplotlib_font()  # seaborn.set_theme() pisa la tipografía: se vuelve a fijar Saira
+ms.inject_streamlit_font(st)  # para que los gráficos plotly interactivos usen Saira en el navegador
 
 
 def _finalizar_grafico_mpl(fig, ax, titulo, ylabel_txt, is_percentage, use_log_scale, ax2=None, nota_pie=None):
@@ -91,7 +94,7 @@ def _finalizar_grafico_mpl(fig, ax, titulo, ylabel_txt, is_percentage, use_log_s
     ax2, si se pasa, es un eje secundario (twinx) cuyas líneas se suman a la leyenda combinada.
     nota_pie, si se pasa, se imprime como texto envuelto al pie de la figura (para que quede
     incluido al copiar/descargar la imagen, no solo como st.caption en la app)."""
-    ax.set_title(titulo, fontsize=15, color='white', pad=12)
+    ax.set_title(titulo, fontsize=15, color=ms.TEXT_COLOR, pad=12)
     ax.set_xlabel('Fecha', fontsize=11)
     ax.set_ylabel(ylabel_txt, fontsize=11)
     ax.xaxis.set_major_formatter(mdates.DateFormatter('%b %Y'))
@@ -106,10 +109,7 @@ def _finalizar_grafico_mpl(fig, ax, titulo, ylabel_txt, is_percentage, use_log_s
         ax.yaxis.set_major_formatter(
             mticker.FuncFormatter(lambda x, _: f'{x:,.0f}' if abs(x) >= 100 else f'{x:,.2f}')
         )
-    ax.text(
-        0.5, 0.5, "MTaurus - X: mtaurus_ok", transform=ax.transAxes,
-        fontsize=24, color='white', alpha=0.12, ha='center', va='center'
-    )
+    ms.add_watermark_mpl(ax)
     fig.tight_layout()
     handles, labels = ax.get_legend_handles_labels()
     if ax2 is not None:
@@ -163,7 +163,7 @@ def _finalizar_grafico_mpl(fig, ax, titulo, ylabel_txt, is_percentage, use_log_s
         y_notas_top = espacio_inferior - ALTO_TICKS_XLABEL - alto_leyenda - SEP_LEYENDA_NOTA
         fig.text(
             0.5, y_notas_top, "\n".join(nota_lineas),
-            ha='center', va='top', fontsize=7.5, color='#bbbbbb', wrap=True,
+            ha='center', va='top', fontsize=7.5, color=ms.TICK_COLOR, wrap=True,
             transform=fig.transFigure
         )
 
@@ -319,9 +319,9 @@ def graficar_mep_vs_ccl(
     }
     plot_style_resto = {k: v for k, v in plot_style.items() if k != 'yaxis2'}
     fig.update_layout(
-        title=dict(text=titulo, font=dict(size=20, color='white')),
-        xaxis_title=dict(text='Fecha', font=dict(size=14, color='white')),
-        yaxis_title=dict(text=f'ARS por {etiqueta}', font=dict(size=14, color='white')),
+        title=dict(text=titulo, font=dict(size=20, color=ms.TEXT_COLOR)),
+        xaxis_title=dict(text='Fecha', font=dict(size=14, color=ms.TEXT_COLOR)),
+        yaxis_title=dict(text=f'ARS por {etiqueta}', font=dict(size=14, color=ms.TEXT_COLOR)),
         yaxis2=yaxis2_style,
         **plot_style_resto
     )
@@ -755,8 +755,8 @@ def graficar_activos_ajustados(
             continue
 
     fig.add_annotation(
-        text="MTaurus - X: mtaurus_ok", xref="paper", yref="paper", x=0.5, y=0.5,
-        showarrow=False, font=dict(size=30, color="rgba(255, 255, 255, 0.2)"), opacity=0.15
+        text=ms.WATERMARK_TEXT, xref="paper", yref="paper", x=0.5, y=0.5,
+        showarrow=False, font=dict(size=42, color=ms.PLOTLY_WATERMARK), textangle=-30
     )
 
     tickers_titulo = ', '.join(tickers) if len(tickers) <= 3 else f"{len(tickers)} tickers"
@@ -767,9 +767,9 @@ def graficar_activos_ajustados(
     ylabel = f'Precio de Cierre Ajustado ({moneda})' if not is_percentage_mode else 'Variación Porcentual (%)'
 
     fig.update_layout(
-        title=dict(text=titulo, font=dict(size=20, color='white')),
-        xaxis_title=dict(text='Fecha', font=dict(size=14, color='white')),
-        yaxis_title=dict(text=ylabel, font=dict(size=14, color='white')),
+        title=dict(text=titulo, font=dict(size=20, color=ms.TEXT_COLOR)),
+        xaxis_title=dict(text='Fecha', font=dict(size=14, color=ms.TEXT_COLOR)),
+        yaxis_title=dict(text=ylabel, font=dict(size=14, color=ms.TEXT_COLOR)),
         **plot_style
     )
     fig.update_yaxes(
@@ -2473,13 +2473,13 @@ with tab3:
                         )
 
                 fig.update_layout(
-                    title=dict(text=plot_title, font=dict(size=20, color='white')),
-                    xaxis_title=dict(text='Fecha', font=dict(size=14, color='white')),
+                    title=dict(text=plot_title, font=dict(size=20, color=ms.TEXT_COLOR)),
+                    xaxis_title=dict(text='Fecha', font=dict(size=14, color=ms.TEXT_COLOR)),
                     yaxis_title=dict(
                         text='Variación (%)' if cust_is_pct else (
                             'Valor Ajustado (ARS)' if aplicar_ajuste_custom else 'Valor'
                         ),
-                        font=dict(size=14, color='white')
+                        font=dict(size=14, color=ms.TEXT_COLOR)
                     ),
                     **plot_style
                 )
@@ -2492,12 +2492,12 @@ with tab3:
 
                 # Watermark
                 fig.add_annotation(
-                    text="MTaurus - X: mtaurus_ok",
+                    text=ms.WATERMARK_TEXT,
                     xref="paper", yref="paper",
                     x=0.5, y=0.5,
                     showarrow=False,
-                    font=dict(size=30, color="rgba(255, 255, 255, 0.15)"),
-                    opacity=0.2
+                    font=dict(size=42, color=ms.PLOTLY_WATERMARK),
+                    textangle=-30
                 )
 
                 st.plotly_chart(fig, use_container_width=True)
@@ -2631,31 +2631,30 @@ with tab4:
                 )
 
                 fig_vol.add_annotation(
-                    text="MTaurus - X: mtaurus_ok",
+                    text=ms.WATERMARK_TEXT,
                     xref="paper", yref="paper",
                     x=0.02, y=0.02,
                     showarrow=False,
-                    font=dict(size=20, color="rgba(255, 255, 255, 0.2)"),
-                    opacity=0.1
+                    font=dict(size=24, color=ms.PLOTLY_WATERMARK)
                 )
 
                 fig_vol.update_layout(
                     title=dict(
                         text=f'Precio Ajustado por Inflación y Volatilidad Histórica de {display_name}',
-                        font=dict(size=20, color='white')
+                        font=dict(size=20, color=ms.TEXT_COLOR)
                     ),
-                    xaxis_title=dict(text='Fecha', font=dict(size=14, color='white')),
+                    xaxis_title=dict(text='Fecha', font=dict(size=14, color=ms.TEXT_COLOR)),
                     yaxis=dict(
                         title='Precio de Cierre Ajustado (ARS)',
-                        titlefont=dict(color='white', size=14),
-                        tickfont=dict(color='white'),
+                        titlefont=dict(color=ms.TEXT_COLOR, size=14),
+                        tickfont=dict(color=ms.TEXT_COLOR),
                         tickformat=",.2f",
                         ticksuffix=" ARS"
                     ),
                     yaxis2=dict(
                         title='Volatilidad Histórica (Anualizada)',
-                        titlefont=dict(color='white', size=14),
-                        tickfont=dict(color='white'),
+                        titlefont=dict(color=ms.TEXT_COLOR, size=14),
+                        tickfont=dict(color=ms.TEXT_COLOR),
                         tickformat=".2%",
                         overlaying='y',
                         side='right'
